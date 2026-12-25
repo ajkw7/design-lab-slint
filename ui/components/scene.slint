@@ -1,0 +1,63 @@
+import { SceneKind } from "../look.slint";
+
+// What the panels sit on, the same as in design-lab-iced: moving shapes for
+// glass, plain for the rest. Only the shapes read the clock, so a scene
+// without them is not redrawn.
+export component Scene inherits Rectangle {
+    in property <SceneKind> kind;
+    in property <color> base;
+    in property <[color]> shapes;
+
+    background: kind == SceneKind.native ? transparent : base;
+    clip: true;
+
+    if kind == SceneKind.cards: Rectangle {
+        property <length> pitch: 244px;
+        property <length> offset: mod(animation-tick() / 1s * 60, 6 * pitch / 1px) * 1px;
+        for i in ceil(root.width / pitch) + 6: Rectangle {
+            x: i * pitch - offset;
+            y: root.height * 0.18;
+            width: 220px;
+            height: root.height * 0.42;
+            border-radius: 28px;
+            background: root.shapes[mod(i, 6)];
+        }
+    }
+
+    if kind == SceneKind.orbs: Rectangle {
+        property <float> t: animation-tick() / 1s;
+        for shape[i] in root.shapes: Rectangle {
+            property <length> r: 70px + 30px * sin((t * 0.5 + i) * 1rad);
+            x: root.width * (0.5 + 0.42 * sin((t * 0.3 + i * 1.3) * 1rad)) - r;
+            y: root.height * (0.5 + 0.38 * cos((t * 0.23 + i * 2.1) * 1rad)) - r;
+            width: 2 * r;
+            height: 2 * r;
+            border-radius: r;
+            background: shape;
+        }
+    }
+
+    if kind == SceneKind.stripes: Rectangle {
+        property <length> stripe: 56px;
+        property <length> period: 12 * stripe;
+        property <length> slant: root.height * 0.5;
+        property <length> offset: mod(animation-tick() / 1s * 50, period / 1px) * 1px;
+        // Whole periods to the left, so that the colours keep their place.
+        property <int> lead: 6 * ceil(slant / period);
+        for i in ceil(root.width / (2 * stripe)) + lead + 7: Path {
+            // The top left corner of the stripe is `slant` further right.
+            x: (i - lead) * 2 * stripe - offset;
+            y: 0;
+            width: slant + stripe;
+            height: root.height;
+            viewbox-width: self.width / 1px;
+            viewbox-height: self.height / 1px;
+            fill: root.shapes[mod(i, 6)];
+            MoveTo { x: slant / 1px; y: 0; }
+            LineTo { x: (slant + stripe) / 1px; y: 0; }
+            LineTo { x: stripe / 1px; y: root.height / 1px; }
+            LineTo { x: 0; y: root.height / 1px; }
+            Close { }
+        }
+    }
+}

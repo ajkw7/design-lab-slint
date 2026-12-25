@@ -1,0 +1,317 @@
+import { LineEdit, Palette, ScrollView } from "std-widgets.slint";
+import { ButtonLook, Chrome, Look, PanelLook, SceneKind, SliderData, StyleData } from "look.slint";
+import { GlassButton } from "components/glass_button.slint";
+import { GlassPanel } from "components/glass_panel.slint";
+import { Scene } from "components/scene.slint";
+import { SliderRow } from "components/slider_row.slint";
+
+export { Chrome, Look, SceneKind }
+
+component Caption inherits Text {
+    font-size: 12px;
+    color: Look.ink.with-alpha(0.6);
+}
+
+// Buttons of which one is on. The first has number `first`.
+component Picker inherits FlexboxLayout {
+    in property <[string]> labels;
+    in property <int> first: 0;
+    in property <int> selected;
+    in property <int> disabled: -1;
+    callback select(int);
+
+    spacing: 10px;
+    for label[i] in labels: GlassButton {
+        text: label;
+        primary: selected == first + i;
+        enabled: disabled != first + i;
+        clicked => { select(first + i); }
+    }
+}
+
+component CaptionGlyph inherits Path {
+    in property <color> ink;
+    width: 16px;
+    height: 16px;
+    viewbox-width: 16;
+    viewbox-height: 16;
+    stroke: ink.with-alpha(0.85);
+    stroke-width: 1px;
+}
+
+export component MainWindow inherits Window {
+    title: "Design Language Visualiser (Slint)";
+    preferred-width: 1180px;
+    preferred-height: 900px;
+    min-width: 760px;
+    min-height: 400px;
+
+    // Transparent only for the native backdrop, which the operating system
+    // draws behind the window.
+    background: scene == SceneKind.native ? transparent : scene-base;
+
+    in property <SceneKind> scene;
+    in property <color> scene-base;
+    in property <[color]> scene-shapes;
+
+    in property <[string]> glass-labels;
+    in property <[string]> other-labels;
+    in property <[string]> desktop-labels;
+    in property <int> selected-material;
+    callback select-material(int);
+
+    in property <[string]> backdrop-labels;
+    in property <int> selected-backdrop;
+    in property <bool> native-available;
+    callback select-backdrop(int);
+
+    in property <PanelLook> preview;
+    in property <color> preview-ink;
+    in property <ButtonLook> preview-button;
+    in property <ButtonLook> preview-button-primary;
+    in property <Chrome> chrome;
+    in property <string> contrast;
+    in property <string> facts;
+
+    in property <PanelLook> controls;
+    in property <[SliderData]> sliders;
+    callback slider-moved(int, float);
+    callback reset();
+
+    in property <[string]> export-labels;
+    in property <int> copied: -1;
+    callback export-text(int) -> string;
+    callback exported(int);
+
+    in property <[StyleData]> saved;
+    in-out property <string> style-name;
+    in property <bool> can-save;
+    in property <bool> name-taken;
+    in property <string> notice;
+    callback style-name-edited(string);
+    callback save-style();
+    callback load-style(int);
+    callback delete-style(int);
+
+    callback toggle-theme();
+
+    property <bool> dark: Look.dark;
+    changed dark => { Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light; }
+    init => { Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light; }
+
+    Scene {
+        kind: root.scene;
+        base: root.scene-base;
+        shapes: root.scene-shapes;
+    }
+
+    // Slint has no clipboard function, but a text input can copy its text.
+    clipboard := TextInput {
+        visible: false;
+        width: 0px;
+        height: 0px;
+        single-line: false;
+    }
+
+    ScrollView {
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            alignment: start;
+
+            HorizontalLayout {
+                Text {
+                    text: "Design Language Visualiser";
+                    font-size: 24px;
+                    color: Look.ink;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+                GlassButton {
+                    text: Look.dark ? "Dark" : "Light";
+                    clicked => { root.toggle-theme(); }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 8px;
+                Caption { text: "Glass"; }
+                Picker {
+                    labels: root.glass-labels;
+                    selected: root.selected-material;
+                    select(i) => { root.select-material(i); }
+                }
+                Caption { text: "Other design languages"; }
+                Picker {
+                    labels: root.other-labels;
+                    first: root.glass-labels.length;
+                    selected: root.selected-material;
+                    select(i) => { root.select-material(i); }
+                }
+                Caption { text: "Native desktop"; }
+                Picker {
+                    labels: root.desktop-labels;
+                    first: root.glass-labels.length + root.other-labels.length;
+                    selected: root.selected-material;
+                    select(i) => { root.select-material(i); }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 8px;
+                Caption { text: "Saved styles"; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    LineEdit {
+                        width: 220px;
+                        placeholder-text: "Name";
+                        text <=> root.style-name;
+                        edited(text) => { root.style-name-edited(text); }
+                        accepted => { root.save-style(); }
+                    }
+                    GlassButton {
+                        text: root.name-taken ? "Replace saved style" : "Save style";
+                        enabled: root.can-save;
+                        clicked => { root.save-style(); }
+                    }
+                }
+                if root.saved.length > 0: FlexboxLayout {
+                    spacing: 10px;
+                    for style[i] in root.saved: HorizontalLayout {
+                        spacing: 2px;
+                        GlassButton {
+                            text: style.name;
+                            primary: style.shown;
+                            clicked => { root.load-style(i); }
+                        }
+                        GlassButton {
+                            text: "×";
+                            accessible-label: "Delete " + style.name;
+                            clicked => { root.delete-style(i); }
+                        }
+                    }
+                }
+                if root.notice != "": Text {
+                    text: root.notice;
+                    font-size: 12px;
+                    color: Look.ink;
+                    wrap: word-wrap;
+                }
+            }
+
+            Picker {
+                labels: root.backdrop-labels;
+                selected: root.selected-backdrop;
+                disabled: root.native-available ? -1 : root.backdrop-labels.length - 1;
+                select(i) => { root.select-backdrop(i); }
+            }
+
+            HorizontalLayout {
+                spacing: 24px;
+
+                VerticalLayout {
+                    alignment: start;
+                    horizontal-stretch: 1;
+                    GlassPanel {
+                        look: root.preview;
+                        min-height: 300px;
+                        VerticalLayout {
+                            padding: 24px;
+                            spacing: 12px;
+                            alignment: start;
+
+                            if root.chrome == Chrome.mac: HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                for dot in [#ff5f57, #febc2e, #28c840]: Rectangle {
+                                    width: 12px;
+                                    height: 12px;
+                                    border-radius: 6px;
+                                    background: dot;
+                                }
+                            }
+                            if root.chrome == Chrome.windows: HorizontalLayout {
+                                spacing: 22px;
+                                Text {
+                                    text: "Window";
+                                    font-size: 13px;
+                                    color: root.preview-ink;
+                                    horizontal-stretch: 1;
+                                }
+                                CaptionGlyph { ink: root.preview-ink; commands: "M 3.5 8.5 H 12.5"; }
+                                CaptionGlyph { ink: root.preview-ink; commands: "M 3.5 3.5 H 12.5 V 12.5 H 3.5 Z"; }
+                                CaptionGlyph { ink: root.preview-ink; commands: "M 3.5 3.5 L 12.5 12.5 M 12.5 3.5 L 3.5 12.5"; }
+                            }
+                            Text {
+                                text: "Preview";
+                                font-size: 18px;
+                                color: root.preview-ink;
+                            }
+                            Text {
+                                text: "Live style: preset values plus whatever the sliders have changed. Glass blurs the scene behind it; the other languages are opaque and care more about edges and shadows.";
+                                font-size: 13px;
+                                color: root.preview-ink;
+                                wrap: word-wrap;
+                            }
+                            for line in [root.contrast, root.facts]: Text {
+                                text: line;
+                                font-size: 12px;
+                                color: root.preview-ink;
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                spacing: 14px;
+                                alignment: start;
+                                GlassButton { text: "Primary"; look: root.preview-button-primary; }
+                                GlassButton { text: "Secondary"; look: root.preview-button; }
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: start;
+                    GlassPanel {
+                        look: root.controls;
+                        width: 340px;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 9px;
+                            Text {
+                                text: "Tweak";
+                                font-size: 15px;
+                                color: Look.ink;
+                            }
+                            for slider[i] in root.sliders: SliderRow {
+                                data: slider;
+                                moved(value) => { root.slider-moved(i, value); }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                GlassButton {
+                                    text: "Reset to preset";
+                                    clicked => { root.reset(); }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                alignment: start;
+                                for label[i] in root.export-labels: GlassButton {
+                                    text: root.copied == i ? "Copied!" : label;
+                                    primary: root.copied == i;
+                                    clicked => {
+                                        clipboard.text = root.export-text(i);
+                                        clipboard.select-all();
+                                        clipboard.copy();
+                                        root.exported(i);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

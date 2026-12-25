@@ -1,0 +1,16 @@
+export component Surface inherits Rectangle {
+    // For the text on it.
+    out property <color> ink: #ffffffff;
+    Rectangle {
+        background: #2122275c;
+        border-color: #ffffff2e;
+        border-width: 1.0px;
+        border-radius: 20.0px;
+        drop-shadow-color: #0000004f;
+        drop-shadow-offset-x: 0.0px;
+        drop-shadow-offset-y: 5.0px;
+        drop-shadow-blur: 18.0px;
+        backdrop-blur: 20.0px;
+    }
+    @children
+}

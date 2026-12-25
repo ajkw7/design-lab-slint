@@ -1,0 +1,31 @@
+import { PanelLook } from "../look.slint";
+
+// A surface in any of the styles. A Rectangle has only one drop shadow, so an
+// embossed panel is two of them, which share the opacity of the fill.
+export component GlassPanel inherits Rectangle {
+    in property <PanelLook> look;
+
+    if look.embossed: Rectangle {
+        background: look.fill;
+        border-radius: look.radius;
+        drop-shadow-color: look.emboss;
+        drop-shadow-offset-x: -look.shadow-x;
+        drop-shadow-offset-y: -look.shadow-y;
+        drop-shadow-blur: look.shadow-blur;
+        backdrop-blur: look.backdrop-blur;
+    }
+
+    Rectangle {
+        background: look.fill;
+        border-width: look.border-width;
+        border-color: look.border;
+        border-radius: look.radius;
+        drop-shadow-color: look.shadow;
+        drop-shadow-offset-x: look.shadow-x;
+        drop-shadow-offset-y: look.shadow-y;
+        drop-shadow-blur: look.shadow-blur;
+        backdrop-blur: look.embossed ? 0px : look.backdrop-blur;
+    }
+
+    @children
+}

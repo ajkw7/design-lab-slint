@@ -1,0 +1,56 @@
+export enum SceneKind { cards, orbs, stripes, solid, native }
+
+// Window buttons drawn in the preview.
+export enum Chrome { none, mac, windows }
+
+export struct PanelLook {
+    // With `embossed` this is one of two equal layers.
+    fill: color,
+    border: color,
+    border-width: length,
+    radius: length,
+    shadow: color,
+    shadow-x: length,
+    shadow-y: length,
+    shadow-blur: length,
+    embossed: bool,
+    // Colour of the second shadow, cast the opposite way.
+    emboss: color,
+    backdrop-blur: length,
+}
+
+export struct ButtonLook {
+    fill: color,
+    fill-hover: color,
+    label: color,
+    label-hover: color,
+    border: color,
+    border-width: length,
+    radius: length,
+    shadow: color,
+    shadow-x: length,
+    shadow-y: length,
+    shadow-blur: length,
+}
+
+export struct SliderData {
+    label: string,
+    value: float,
+    minimum: float,
+    maximum: float,
+    step: float,
+}
+
+export struct StyleData {
+    name: string,
+    // The preview shows this style.
+    shown: bool,
+}
+
+// The look of everything outside the preview.
+export global Look {
+    in property <bool> dark: true;
+    in property <color> ink;
+    in property <ButtonLook> button;
+    in property <ButtonLook> button-primary;
+}

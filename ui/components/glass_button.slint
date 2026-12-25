@@ -1,0 +1,41 @@
+import { ButtonLook, Look } from "../look.slint";
+
+export component GlassButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> primary: false;
+    in property <ButtonLook> look: primary ? Look.button-primary : Look.button;
+    callback clicked();
+
+    property <bool> lit: touch.has-hover && root.enabled;
+
+    height: 34px;
+    width: label.preferred-width + 28px;
+    background: lit ? look.fill-hover : look.fill;
+    border-width: look.border-width;
+    border-color: look.border;
+    border-radius: look.radius;
+    drop-shadow-color: look.shadow;
+    drop-shadow-offset-x: look.shadow-x;
+    drop-shadow-offset-y: look.shadow-y;
+    drop-shadow-blur: look.shadow-blur;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { touch.clicked(); }
+
+    label := Text {
+        text: root.text;
+        color: root.lit ? root.look.label-hover : root.look.label;
+        opacity: root.enabled ? 1 : 0.5;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}

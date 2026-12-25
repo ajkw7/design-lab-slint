@@ -1,0 +1,38 @@
+import { Slider } from "std-widgets.slint";
+import { Look, SliderData } from "../look.slint";
+
+export component SliderRow inherits HorizontalLayout {
+    in property <SliderData> data;
+    callback moved(float);
+
+    spacing: 8px;
+
+    // Dragging a Slider breaks any binding on its value, so follow by hand.
+    property <float> shown: data.value;
+    changed shown => { slider.value = shown; }
+    init => { slider.value = shown; }
+
+    Text {
+        text: data.label;
+        width: 72px;
+        font-size: 12px;
+        color: Look.ink.with-alpha(0.8);
+        vertical-alignment: center;
+    }
+    slider := Slider {
+        minimum: data.minimum;
+        maximum: data.maximum;
+        step: data.step;
+        horizontal-stretch: 1;
+        accessible-label: data.label;
+        changed(value) => { root.moved(value); }
+    }
+    Text {
+        text: round(data.value * 100) / 100;
+        width: 40px;
+        font-size: 12px;
+        color: Look.ink.with-alpha(0.6);
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
