@@ -1,4 +1,4 @@
-use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
+use window_vibrancy::{apply_vibrancy, clear_vibrancy, NSVisualEffectMaterial};
 
 /// macOS has one blessed mechanism for this (an NSVisualEffectView behind
 /// the window's content, i.e. "vibrancy") rather than Windows' generational
@@ -8,6 +8,8 @@ use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
 /// presets (see src/model.rs), keeping the native and
 /// Slint-rendered looks from feeling like two different apps.
 pub(super) fn apply(window: &slint::Window, _dark: bool) -> bool {
+    // Every call adds a view, also when the theme changes.
+    let _ = clear_vibrancy(window.window_handle());
     apply_vibrancy(
         window.window_handle(),
         NSVisualEffectMaterial::Sidebar,
